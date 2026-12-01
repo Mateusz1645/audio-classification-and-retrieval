@@ -3,6 +3,7 @@ import os
 
 import pandas as pd
 import torch
+import torchaudio.transforms as T
 from torch.utils.data import Dataset
 
 from src.audio_classification.features import MelSpectrogramExtractor
@@ -53,14 +54,30 @@ class FMASpectrogramDataset(Dataset):
         target_split: str = "training",
         cache_dir: str | None = None,
         cache_only: bool = False,
+        augment: bool = False,
+        freq_mask_param: int = 16,
+        time_mask_param: int = 24,
     ):
         self.df = df[df["split"] == target_split].reset_index(drop=True)
         self.audio_dir = audio_dir
         self.extractor = MelSpectrogramExtractor()
         self.cache_dir = cache_dir
         self.cache_only = cache_only
+        self.augment = augment
         if cache_only and cache_dir is None:
             raise ValueError("cache_only requires cache_dir")
+
+        # Training-only SpecAugment transforms (never applied to validation or test).
+        self.freq_mask = (
+            T.FrequencyMasking(freq_mask_param=freq_mask_param, iid_masks=True)
+            if augment
+            else None
+        )
+        self.time_mask = (
+            T.TimeMasking(time_mask_param=time_mask_param, iid_masks=True)
+            if augment
+            else None
+        )
 
         # Use the full metadata table so genre IDs match across all splits.
         self.genres = sorted(df["genre"].unique().tolist())
@@ -102,6 +119,8 @@ class FMASpectrogramDataset(Dataset):
                 if cache_path is not None:
                     os.makedirs(self.cache_dir, exist_ok=True)
                     torch.save(spectrograms, cache_path)
+            if self.augment and self.freq_mask is not None and self.time_mask is not None:
+                spectrograms = self.time_mask(self.freq_mask(spectrograms))
             return spectrograms, torch.tensor(label, dtype=torch.long)
         except Exception as exc:
             raise RuntimeError(f"Cannot load audio: {audio_path}") from exc

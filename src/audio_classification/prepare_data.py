@@ -11,7 +11,14 @@ from src.audio_classification.features import MelSpectrogramExtractor
 
 
 def prepare_spectrogram_cache(
-    df, audio_dir, cache_dir, device="cpu", num_workers=4, retry_failed=False
+    df,
+    audio_dir,
+    cache_dir,
+    device="cpu",
+    num_workers=4,
+    retry_failed=False,
+    manifest_path=None,
+    genre_to_idx=None,
 ):
     """Reuse cached spectrograms and prepare missing tracks before training.
 
@@ -122,4 +129,13 @@ def prepare_spectrogram_cache(
 
     if not valid_ids:
         raise ValueError(f"No usable tracks; see {report_path}")
-    return df[df["track_id"].isin(valid_ids)].copy(), report
+    clean_df = df[df["track_id"].isin(valid_ids)].copy()
+    if genre_to_idx is None:
+        genres = sorted(df["genre"].unique().tolist())
+        genre_to_idx = {genre: idx for idx, genre in enumerate(genres)}
+    clean_df["genre_idx"] = clean_df["genre"].map(genre_to_idx).astype(int)
+    if manifest_path is not None:
+        manifest_file = Path(manifest_path)
+        manifest_file.parent.mkdir(parents=True, exist_ok=True)
+        clean_df.to_csv(manifest_file, index=False)
+    return clean_df, report
