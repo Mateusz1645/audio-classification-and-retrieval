@@ -1,0 +1,2 @@
+model,accuracy,macro_f1
+AudioCNN,0.225,0.14590336134453782
