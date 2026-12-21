@@ -78,12 +78,8 @@ class MelSpectrogramExtractor:
         self.mel_transform = self.mel_transform.to(self.device)
         self.db_transform = T.AmplitudeToDB(top_db=80.0).to(self.device)
 
-    def process_file(self, file_path: str) -> torch.Tensor:
-        """Loads MP3, converts to mono 22.05kHz, slices into 3s non-overlapping chunks,
-
-        and computes Log-Mel Spectrograms tensor of shape [num_chunks, 1, n_mels, time_frames].
-        All complete segments are transformed together on self.device.
-        """
+    def load_waveform(self, file_path: str) -> torch.Tensor:
+        """Decode, downmix and resample to [1, samples] on the configured device."""
         waveform, sr = sf.read(file_path, dtype="float32", always_2d=True)
         waveform = torch.from_numpy(waveform.T)
 
@@ -94,7 +90,12 @@ class MelSpectrogramExtractor:
         if sr != self.sample_rate:
             resampler = T.Resample(sr, self.sample_rate).to(self.device)
             waveform = resampler(waveform)
+        return waveform
 
+    def transform_waveform(self, waveform: torch.Tensor) -> torch.Tensor | None:
+        """Transform complete mono segments into [segments, 1, mel_bins, frames]."""
+        if waveform.ndim != 2 or waveform.shape[0] != 1:
+            raise ValueError("Expected a mono waveform with shape [1, samples]")
         if waveform.shape[-1] < self.segment_samples:
             return None
 
@@ -102,3 +103,7 @@ class MelSpectrogramExtractor:
         chunks = waveform.unfold(-1, self.segment_samples, self.segment_samples)
         chunks = chunks.transpose(0, 1)
         return self.db_transform(self.mel_transform(chunks))
+
+    def process_file(self, file_path: str) -> torch.Tensor | None:
+        """Compute log-Mel features from all complete non-overlapping segments."""
+        return self.transform_waveform(self.load_waveform(file_path))
