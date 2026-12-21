@@ -1,0 +1,21 @@
+source,query,status,rank,neighbor_track_id,neighbor_genre,cosine_similarity
+synthetic,Pulsed tone,ok,1,73822,Experimental,0.9234262704849243
+synthetic,Pulsed tone,ok,2,73819,Experimental,0.9160791635513306
+synthetic,Pulsed tone,ok,3,73821,Experimental,0.9087831377983093
+synthetic,Pulsed tone,ok,4,73820,Experimental,0.907329797744751
+synthetic,Pulsed tone,ok,5,58063,Experimental,0.9017582535743713
+synthetic,Pulsed tone,ok,6,24512,Experimental,0.9009929299354553
+synthetic,Pulsed tone,ok,7,68573,Experimental,0.8971567153930664
+synthetic,Pulsed tone,ok,8,64858,Experimental,0.8955258131027222
+synthetic,Pulsed tone,ok,9,58053,Experimental,0.8892595171928406
+synthetic,Pulsed tone,ok,10,26600,Experimental,0.8885696530342102
+synthetic,White noise,ok,1,112668,Experimental,0.9622766375541687
+synthetic,White noise,ok,2,112789,Experimental,0.9535192251205444
+synthetic,White noise,ok,3,43883,Experimental,0.946892261505127
+synthetic,White noise,ok,4,15469,Experimental,0.9440908432006836
+synthetic,White noise,ok,5,83960,Experimental,0.9381445646286011
+synthetic,White noise,ok,6,9918,Experimental,0.9364495873451233
+synthetic,White noise,ok,7,115700,Electronic,0.9363439083099365
+synthetic,White noise,ok,8,15625,Experimental,0.935271143913269
+synthetic,White noise,ok,9,112780,Experimental,0.9342740774154663
+synthetic,White noise,ok,10,46711,Experimental,0.9334630966186523

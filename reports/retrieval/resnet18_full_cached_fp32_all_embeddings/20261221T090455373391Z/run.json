@@ -1,0 +1,83 @@
+{
+  "run_id": "20261221T090455373391Z",
+  "embedding_sha256": "84962002deeaacb2bbb90552e3053b49723b410f6975c6d7c5a1cc066a54713d",
+  "index_directory": "data/processed/faiss/resnet18_full_cached_fp32_all_embeddings/20261221T090455373391Z",
+  "benchmark": {
+    "k_values": [
+      5,
+      10,
+      20
+    ],
+    "tuning_k": 10,
+    "ann_recall_target": 0.95,
+    "hnsw_m": [
+      16,
+      32,
+      48
+    ],
+    "ef_construction_values": [
+      100,
+      200
+    ],
+    "ef_search_values": [
+      16,
+      32,
+      64,
+      128,
+      256
+    ],
+    "random_seed": 42,
+    "batch_size": 1,
+    "warmup": 10,
+    "repeats": 3,
+    "faiss_threads": 1,
+    "faiss_version": "1.16.0",
+    "platform": "Linux-5.15.0-97-generic-x86_64-with-glibc2.31",
+    "cpu": "x86_64",
+    "python": "3.11.14",
+    "numpy": "2.2.6"
+  },
+  "best_hnsw": {
+    "index": "hnsw_m16_efc100",
+    "build_seconds": 0.5353380260003178,
+    "index_bytes": 14066543,
+    "hnsw_m": 16,
+    "ef_construction": 100,
+    "ef_search": 16,
+    "k": 10,
+    "precision_at_k": 0.583125,
+    "genre_macro_precision_at_k": 0.583125,
+    "recall_at_k": 0.007296867381376188,
+    "genre_macro_recall_at_k": 0.007296867381376188,
+    "map_at_k": 0.5147815476190476,
+    "genre_macro_map_at_k": 0.5147815476190476,
+    "ndcg_at_k": 0.5832439647370282,
+    "genre_macro_ndcg_at_k": 0.5832439647370282,
+    "ann_recall_at_k": 0.98225,
+    "timed_searches": 2400,
+    "search_p50_ms": 0.027830999897560105,
+    "search_p95_ms": 0.039633499682167894
+  },
+  "selected_index": "hnsw_tuned",
+  "selected_metrics": {
+    "index": "hnsw_m16_efc100",
+    "build_seconds": 0.5353380260003178,
+    "index_bytes": 14066543,
+    "hnsw_m": 16,
+    "ef_construction": 100,
+    "ef_search": 16,
+    "k": 10,
+    "precision_at_k": 0.583125,
+    "genre_macro_precision_at_k": 0.583125,
+    "recall_at_k": 0.007296867381376188,
+    "genre_macro_recall_at_k": 0.007296867381376188,
+    "map_at_k": 0.5147815476190476,
+    "genre_macro_map_at_k": 0.5147815476190476,
+    "ndcg_at_k": 0.5832439647370282,
+    "genre_macro_ndcg_at_k": 0.5832439647370282,
+    "ann_recall_at_k": 0.98225,
+    "timed_searches": 2400,
+    "search_p50_ms": 0.027830999897560105,
+    "search_p95_ms": 0.039633499682167894
+  }
+}
