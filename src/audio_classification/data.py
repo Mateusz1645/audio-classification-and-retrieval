@@ -119,7 +119,11 @@ class FMASpectrogramDataset(Dataset):
                 if cache_path is not None:
                     os.makedirs(self.cache_dir, exist_ok=True)
                     torch.save(spectrograms, cache_path)
-            if self.augment and self.freq_mask is not None and self.time_mask is not None:
+            if (
+                self.augment
+                and self.freq_mask is not None
+                and self.time_mask is not None
+            ):
                 spectrograms = self.time_mask(self.freq_mask(spectrograms))
             return spectrograms, torch.tensor(label, dtype=torch.long)
         except Exception as exc:
