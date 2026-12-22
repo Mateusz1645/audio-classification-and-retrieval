@@ -82,7 +82,7 @@ def evaluate_model(model, loader, device, use_amp=True):
     }
 
 
-def grad_cam(model, specs, class_index, device):
+def grad_cam(model, specs, class_index, device, target_layer=None):
     """Explain one track's mean class probability using its final convolution.
 
     specs contains all segments of one track, shaped [segments, 1, mel, time].
@@ -96,10 +96,19 @@ def grad_cam(model, specs, class_index, device):
         activations.append(output)
         output.register_hook(gradients.append)
 
+    if target_layer is None:
+        if hasattr(model, "features"):
+            target_layer = model.features[-4]
+        elif hasattr(model, "backbone") and hasattr(model.backbone, "layer4"):
+            target_layer = model.backbone.layer4
+        else:
+            raise ValueError(
+                "Unsupported model architecture for Grad-CAM; pass target_layer"
+            )
+
     was_training = model.training
     model.eval()
-    # The final convolution is followed by BatchNorm, ReLU and MaxPool.
-    handle = model.features[-4].register_forward_hook(capture)
+    handle = target_layer.register_forward_hook(capture)
     try:
         model.zero_grad(set_to_none=True)
         logits = model(specs.to(device))

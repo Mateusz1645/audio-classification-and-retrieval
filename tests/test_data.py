@@ -142,3 +142,28 @@ def test_dataloader_reads_cached_tracks_without_decoding(
     assert torch.all(specs[:2] == 1)
     assert torch.all(specs[2:] == 0)
     decoder.assert_not_called()
+
+
+def test_dataset_specaugment_applies_only_when_enabled(metadata, tmp_path):
+    original = torch.ones(2, 1, 128, 130)
+    torch.save(original, tmp_path / "000010.pt")
+
+    plain = FMASpectrogramDataset(
+        metadata, cache_dir=str(tmp_path), cache_only=True, augment=False
+    )
+    plain_spec, _ = plain[0]
+    torch.testing.assert_close(plain_spec, original)
+
+    torch.manual_seed(42)
+    augmented = FMASpectrogramDataset(
+        metadata,
+        cache_dir=str(tmp_path),
+        cache_only=True,
+        augment=True,
+        freq_mask_param=16,
+        time_mask_param=24,
+    )
+    aug_spec, _ = augmented[0]
+    assert aug_spec.shape == original.shape
+    assert torch.isfinite(aug_spec).all()
+    assert (aug_spec == 0).any()

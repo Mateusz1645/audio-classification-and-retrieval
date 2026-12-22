@@ -40,8 +40,9 @@ audio-classification-and-retrieval/
 │   ├── 01_data_exploration.ipynb
 │   ├── 02_features_and_baseline.ipynb
 │   ├── 03_deep_models.ipynb
-│   ├── 04_evaluation_and_interpretability.ipynb
-│   └── 05_final_report.ipynb
+│   ├── 04_retrieval.ipynb          # FAISS index building and retrieval evaluation
+│   ├── 05_evaluation_and_interpretability.ipynb
+│   └── 06_final_report.ipynb
 ├── src/                         # Reusable project package
 │   └── audio_classification/
 │       ├── __init__.py
@@ -49,6 +50,7 @@ audio-classification-and-retrieval/
 │       ├── download_data.py     # Reproducible dataset downloader
 │       ├── features.py          # Classical features & Log-Mel Spectrograms
 │       ├── models.py            # CNN architectures & feature extractors
+│       ├── search.py            # FAISS index construction and nearest-neighbor search
 │       └── utils.py             # Seed setting and helper utilities
 ├── tests/                       # Automated unit and integration tests
 ├── models/                      # Local model checkpoints (excluded from Git)

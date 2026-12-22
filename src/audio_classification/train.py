@@ -23,8 +23,13 @@ def train_model(
     seed=42,
     use_amp=True,
     data_report=None,
+    optimizer_name="adam",
+    weight_decay=1e-4,
+    label_smoothing=0.0,
+    use_cosine_scheduler=False,
+    model_name=None,
 ):
-    """Train the CNN and restore the best validation macro-F1 checkpoint.
+    """Train a spectrogram classifier and restore the best validation macro-F1 checkpoint.
 
     Each track contributes equally to the loss, regardless of segment count.
     Log metrics, preprocessing parameters and split IDs to the active MLflow
@@ -46,9 +51,39 @@ def train_model(
     model.to(device)
     amp_enabled = use_amp and device.type == "cuda"
     scaler = torch.amp.GradScaler("cuda", enabled=amp_enabled)
-    optimizer = torch.optim.Adam(
-        model.parameters(), lr=learning_rate, weight_decay=1e-4
+    opt_key = optimizer_name.lower()
+    if opt_key == "adamw":
+        optimizer = torch.optim.AdamW(
+            model.parameters(), lr=learning_rate, weight_decay=weight_decay
+        )
+    elif opt_key == "adam":
+        optimizer = torch.optim.Adam(
+            model.parameters(), lr=learning_rate, weight_decay=weight_decay
+        )
+    else:
+        raise ValueError(f"Unsupported optimizer: {optimizer_name}")
+
+    scheduler = (
+        torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
+        if use_cosine_scheduler
+        else None
     )
+    resolved_model_name = model_name or type(model).__name__
+    embedding_dim = int(
+        getattr(model, "embedding_dim", None) or model.classifier.in_features
+    )
+    if resolved_model_name == "AudioResNet18":
+        model_config = {
+            "num_classes": model.classifier.out_features,
+            "pretrained": False,
+            "dropout": model.dropout.p,
+        }
+    else:
+        model_config = {
+            "num_classes": model.classifier.out_features,
+            "embedding_dim": embedding_dim,
+        }
+
     extractor = train_loader.dataset.extractor
     preprocessing = {
         "sample_rate": extractor.sample_rate,
@@ -61,13 +96,17 @@ def train_model(
     }
     parameters = {
         **preprocessing,
-        "model": "AudioCNN",
+        "model": resolved_model_name,
         "epochs": epochs,
+        "optimizer": opt_key,
         "learning_rate": learning_rate,
-        "weight_decay": 1e-4,
+        "weight_decay": weight_decay,
+        "label_smoothing": label_smoothing,
+        "lr_scheduler": "CosineAnnealingLR" if use_cosine_scheduler else "none",
+        "spec_augment": bool(getattr(train_loader.dataset, "augment", False)),
         "patience": patience,
         "batch_size_tracks": train_loader.batch_size,
-        "embedding_dim": model.embedding.out_features,
+        "embedding_dim": embedding_dim,
         "dropout": model.dropout.p,
         "seed": seed,
         "train_tracks": len(train_loader.dataset),
@@ -109,7 +148,10 @@ def train_model(
                 sizes = counts.tolist()
                 segment_labels = labels.repeat_interleave(counts.to(device))
                 segment_losses = F.cross_entropy(
-                    logits, segment_labels, reduction="none"
+                    logits,
+                    segment_labels,
+                    reduction="none",
+                    label_smoothing=label_smoothing,
                 )
                 # Average within each track before averaging across the batch.
                 loss = torch.stack(
@@ -136,6 +178,8 @@ def train_model(
 
             y_true = np.concatenate(targets)
             y_pred = np.concatenate(predictions)
+            if scheduler is not None:
+                scheduler.step()
             validation = evaluate_model(model, val_loader, device, use_amp=amp_enabled)
             metrics = {
                 "train_loss": total_loss / len(y_true),
@@ -171,10 +215,7 @@ def train_model(
                 torch.save(
                     {
                         "model_state_dict": model.state_dict(),
-                        "model_config": {
-                            "num_classes": model.classifier.out_features,
-                            "embedding_dim": model.embedding.out_features,
-                        },
+                        "model_config": model_config,
                         "genres": train_loader.dataset.genres,
                         "parameters": parameters,
                         "best_epoch": epoch,

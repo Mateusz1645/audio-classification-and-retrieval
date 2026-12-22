@@ -15,7 +15,7 @@ from torch.utils.data import DataLoader
 from src.audio_classification.data import FMASpectrogramDataset, collate_spectrograms
 from src.audio_classification.evaluate import evaluate_model, grad_cam
 from src.audio_classification.features import MelSpectrogramExtractor
-from src.audio_classification.models import AudioCNN
+from src.audio_classification.models import AudioCNN, AudioResNet18
 from src.audio_classification.prepare_data import prepare_spectrogram_cache
 from src.audio_classification.train import train_model
 
@@ -278,3 +278,47 @@ def test_training_saves_a_reloadable_checkpoint_and_mlflow_run(
         assert run.data.metrics["best_val_macro_f1"] == checkpoint["best_val_macro_f1"]
     finally:
         mlflow.set_tracking_uri(previous_uri)
+
+
+def test_resnet18_forward_embedding_and_grad_cam():
+    model = AudioResNet18(num_classes=8, pretrained=False, dropout=0.3).eval()
+    specs = torch.randn(2, 1, 128, 130)
+    with torch.no_grad():
+        logits, embeddings = model(specs, return_embedding=True)
+        emb_only = model.extract_embedding(specs)
+    assert logits.shape == (2, 8)
+    assert embeddings.shape == (2, 512)
+    torch.testing.assert_close(embeddings, emb_only)
+    assert torch.isfinite(logits).all()
+    assert torch.isfinite(embeddings).all()
+
+    heatmaps, probs = grad_cam(model, specs, 0, torch.device("cpu"))
+    assert heatmaps.shape == (2, 128, 130)
+    assert probs.shape == (2, 8)
+    assert torch.isfinite(heatmaps).all()
+    assert not model.backbone.layer4._forward_hooks
+
+
+def test_prepare_spectrogram_cache_writes_clean_manifest(
+    metadata, tmp_path, monkeypatch
+):
+    audio_dir = tmp_path / "audio"
+    audio_dir.mkdir()
+    cache_dir = tmp_path / "cache"
+    manifest_path = tmp_path / "interim" / "fma_small_clean.csv"
+    specs = torch.randn(2, 1, 128, 130)
+
+    def decode(self, path):
+        if Path(path).stem == "000003":
+            raise sf.LibsndfileError(1, "Broken recording")
+        return specs
+
+    monkeypatch.setattr(MelSpectrogramExtractor, "process_file", decode)
+    valid, _ = prepare_spectrogram_cache(
+        metadata, audio_dir, cache_dir, num_workers=1, manifest_path=manifest_path
+    )
+    assert manifest_path.is_file()
+    loaded = pd.read_csv(manifest_path)
+    assert loaded["track_id"].tolist() == [1, 2]
+    assert "genre_idx" in loaded.columns
+    assert loaded["genre_idx"].tolist() == valid["genre_idx"].tolist()
